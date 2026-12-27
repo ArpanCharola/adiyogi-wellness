@@ -32,7 +32,7 @@ Back end, from the repository root:
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install "django==5.1.*" "django-mongodb-backend==5.1.*" djangorestframework django-cors-headers python-dotenv requests
+pip install "django==5.1.*" "django-mongodb-backend==5.1.0b4" djangorestframework django-cors-headers python-dotenv requests
 cd adiyogi-wellness/backend
 ```
 
