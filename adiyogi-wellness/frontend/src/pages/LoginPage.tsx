@@ -1,4 +1,6 @@
+import { API_BASE_URL } from "@/lib/api";
 import { useState } from "react";
+import AuthShell from "@/components/AuthShell";
 import { useAuth } from "@/context/AuthContext";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -19,7 +21,7 @@ const LoginPage = () => {
         setIsLoading(true);
 
         try {
-            const response = await fetch("http://127.0.0.1:8000/api/auth/login/", {
+            const response = await fetch(`${API_BASE_URL}/auth/login/`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ username, password }),
@@ -42,16 +44,8 @@ const LoginPage = () => {
     };
 
     return (
-        <div className="h-screen flex w-full overflow-hidden">
-            {/* Left Side - Form */}
-            <div className="w-full lg:w-1/2 flex items-center justify-center bg-background px-8">
-                <div className="w-full max-w-md space-y-8">
-                    <div className="space-y-2">
-                        <h1 className="text-3xl font-bold tracking-tight">Login</h1>
-                        <p className="text-muted-foreground">Enter your credentials to access your account</p>
-                    </div>
-
-                    <form onSubmit={handleLogin} className="space-y-6">
+        <AuthShell title="Log in" intro="Welcome back. Enter your details to continue." image="/assets/images/login_visual.jpg">
+            <form onSubmit={handleLogin} className="space-y-6">
                         <div className="space-y-2">
                             <Label htmlFor="username">Username</Label>
                             <Input
@@ -76,28 +70,14 @@ const LoginPage = () => {
                         </div>
 
                         <Button type="submit" className="w-full" disabled={isLoading}>
-                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Sign In"}
+                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Log in"}
                         </Button>
                     </form>
-
-                    <div className="text-center text-sm">
-                        Don't have an account?{" "}
-                        <Link to="/signup" className="text-primary hover:underline font-medium">
-                            Sign up
-                        </Link>
-                    </div>
-                </div>
-            </div>
-
-            {/* Right Side - Visual */}
-            <div className="hidden lg:flex w-1/2 bg-blue-50 relative overflow-hidden items-center justify-center">
-                <img
-                    src="/assets/images/login_visual.jpg"
-                    alt="Login Visual"
-                    className="w-full h-full object-cover"
-                />
-            </div>
-        </div>
+            <p className="text-sm">
+                Don't have an account?{" "}
+<Link to="/signup" className="font-bold text-primary underline">Sign up</Link>
+            </p>
+        </AuthShell>
     );
 };
 

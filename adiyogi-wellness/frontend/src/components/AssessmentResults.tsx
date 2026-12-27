@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Download, Home } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import Navbar from "@/components/Navbar";
+import PageShell from "@/components/PageShell";
 import {
   Radar,
   RadarChart,
@@ -13,8 +13,6 @@ import {
   Tooltip
 } from "recharts";
 import { useRef } from "react";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
 
 interface AssessmentResultsProps {
   answers: Record<string, string>;
@@ -55,10 +53,10 @@ const AssessmentResults = ({ answers, selectedIssues }: AssessmentResultsProps) 
   );
 
   const getSeverityLevel = (score: number) => {
-    if (score < 25) return { label: "Low", color: "text-green-600" };
-    if (score < 50) return { label: "Mild", color: "text-yellow-600" };
-    if (score < 75) return { label: "Moderate", color: "text-orange-600" };
-    return { label: "High", color: "text-red-600" };
+    if (score < 25) return { label: "Low", color: "text-green-700 dark:text-green-400" };
+    if (score < 50) return { label: "Mild", color: "text-yellow-700 dark:text-yellow-400" };
+    if (score < 75) return { label: "Moderate", color: "text-orange-700 dark:text-orange-400" };
+    return { label: "High", color: "text-red-700 dark:text-red-400" };
   };
 
   const severity = getSeverityLevel(totalScore);
@@ -67,9 +65,13 @@ const AssessmentResults = ({ answers, selectedIssues }: AssessmentResultsProps) 
     if (!resultsRef.current) return;
 
     try {
+      const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
+        import("jspdf"),
+        import("html2canvas"),
+      ]);
       const canvas = await html2canvas(resultsRef.current, {
         scale: 2,
-        backgroundColor: "#ffffff",
+        backgroundColor: getComputedStyle(document.body).backgroundColor,
         logging: false
       });
 
@@ -93,13 +95,12 @@ const AssessmentResults = ({ answers, selectedIssues }: AssessmentResultsProps) 
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <div className="container mx-auto px-4 py-12 max-w-6xl">
-        <div ref={resultsRef} className="bg-card rounded-lg shadow-card p-8 mb-8">
+    <PageShell>
+      <div className="wrap max-w-4xl py-10">
+        <div ref={resultsRef} className="mb-8 rounded-lg border bg-card p-5 sm:p-8">
           {/* Header */}
           <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold text-foreground mb-4">
+            <h1 className="page-title mb-4">
               Your Wellness Assessment Results
             </h1>
             <p className="text-muted-foreground text-lg">
@@ -108,9 +109,9 @@ const AssessmentResults = ({ answers, selectedIssues }: AssessmentResultsProps) 
           </div>
 
           {/* Overall Score */}
-          <div className="bg-gradient-cosmic p-6 rounded-lg text-center mb-8">
-            <p className="text-white/90 text-sm font-medium mb-2">Overall Wellness Score</p>
-            <div className="text-5xl font-bold text-white mb-2">{totalScore}%</div>
+          <div className="bg-secondary p-6 rounded-lg text-center mb-8">
+            <p className="text-sm font-medium mb-2">Overall Wellness Score</p>
+            <div className="text-5xl font-bold text-primary mb-2">{totalScore}%</div>
             <p className={`text-lg font-semibold ${severity.color}`}>
               Severity Level: {severity.label}
             </p>
@@ -151,8 +152,8 @@ const AssessmentResults = ({ answers, selectedIssues }: AssessmentResultsProps) 
                 <Radar
                   name="Wellness Score"
                   dataKey="score"
-                  stroke="hsl(var(--cosmic-purple))"
-                  fill="hsl(var(--cosmic-purple))"
+                  stroke="hsl(var(--primary))"
+                  fill="hsl(var(--primary))"
                   fillOpacity={0.6}
                 />
                 <Legend />
@@ -183,7 +184,7 @@ const AssessmentResults = ({ answers, selectedIssues }: AssessmentResultsProps) 
                     </div>
                     <div className="w-full bg-muted rounded-full h-2">
                       <div
-                        className="bg-gradient-cosmic h-2 rounded-full transition-all"
+                        className="bg-primary h-2 rounded-full transition-all"
                         style={{ width: `${item.score}%` }}
                       />
                     </div>
@@ -235,7 +236,7 @@ const AssessmentResults = ({ answers, selectedIssues }: AssessmentResultsProps) 
           <Button
             onClick={downloadPDF}
             size="lg"
-            className="bg-gradient-cosmic flex items-center gap-2"
+            className="flex items-center gap-2"
           >
             <Download className="w-5 h-5" />
             Download PDF Report
@@ -251,7 +252,7 @@ const AssessmentResults = ({ answers, selectedIssues }: AssessmentResultsProps) 
           </Button>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 };
 

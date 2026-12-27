@@ -1,12 +1,7 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
-import { ArrowLeft, ArrowRight, Download } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import Navbar from "@/components/Navbar";
+import PageShell from "@/components/PageShell";
+import QuizFrame, { ChoiceList } from "@/components/QuizFrame";
 import AssessmentResults from "@/components/AssessmentResults";
 
 interface Question {
@@ -61,7 +56,6 @@ const Assessment = () => {
   const [showResults, setShowResults] = useState(false);
 
   const totalSteps = questions.length + 1; // +1 for issues selection
-  const progress = ((currentStep + 1) / totalSteps) * 100;
 
   const handleIssueToggle = (issue: string) => {
     setSelectedIssues(prev =>
@@ -98,127 +92,42 @@ const Assessment = () => {
     return <AssessmentResults answers={answers} selectedIssues={selectedIssues} />;
   }
 
+  const question = currentStep > 0 ? questions[currentStep - 1] : null;
+
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <div className="container mx-auto px-4 py-12 max-w-4xl">
-        {/* Progress Bar */}
-        <div className="mb-8">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-medium text-muted-foreground">
-              Step {currentStep + 1} of {totalSteps}
-            </span>
-            <span className="text-sm font-medium text-primary">
-              {Math.round(progress)}% Complete
-            </span>
-          </div>
-          <Progress value={progress} className="h-2" />
-        </div>
-
-        {/* Question Card */}
-        <div className="bg-card rounded-lg shadow-card p-8 mb-8">
-          {currentStep === 0 ? (
-            // First Step: Mental Health Issues Selection
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-2xl font-bold text-foreground mb-2">
-                  What are you experiencing?
-                </h2>
-                <p className="text-muted-foreground">
-                  Select all that apply:
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                {mentalHealthIssues.map((issue) => (
-                  <div
-                    key={issue}
-                    className={`flex items-center space-x-3 p-4 rounded-lg border-2 transition-all cursor-pointer ${
-                      selectedIssues.includes(issue)
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50"
-                    }`}
-                    onClick={() => handleIssueToggle(issue)}
-                  >
-                    <Checkbox
-                      id={issue}
-                      checked={selectedIssues.includes(issue)}
-                      onCheckedChange={() => handleIssueToggle(issue)}
-                    />
-                    <Label
-                      htmlFor={issue}
-                      className="text-base font-medium cursor-pointer flex-1"
-                    >
-                      {issue}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            // Subsequent Steps: Questions
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-2xl font-bold text-foreground mb-6">
-                  {questions[currentStep - 1].text}
-                </h2>
-              </div>
-
-              <RadioGroup
-                value={answers[questions[currentStep - 1].id]}
-                onValueChange={(value) =>
-                  handleAnswerChange(questions[currentStep - 1].id, value)
-                }
-                className="space-y-4"
-              >
-                {options.map((option) => (
-                  <div
-                    key={option.value}
-                    className={`flex items-center space-x-3 p-4 rounded-lg border-2 transition-all cursor-pointer ${
-                      answers[questions[currentStep - 1].id] === option.value
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50"
-                    }`}
-                    onClick={() =>
-                      handleAnswerChange(questions[currentStep - 1].id, option.value)
-                    }
-                  >
-                    <RadioGroupItem value={option.value} id={option.value} />
-                    <Label
-                      htmlFor={option.value}
-                      className="text-base font-medium cursor-pointer flex-1"
-                    >
-                      {option.label}
-                    </Label>
-                  </div>
-                ))}
-              </RadioGroup>
-            </div>
-          )}
-        </div>
-
-        {/* Navigation Buttons */}
-        <div className="flex justify-between items-center">
-          <Button
-            variant="outline"
-            onClick={handleBack}
-            className="flex items-center gap-2"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {currentStep === 0 ? "Back to Home" : "Previous"}
-          </Button>
-
-          <Button
-            onClick={handleNext}
-            disabled={!canProceed()}
-            className="flex items-center gap-2 bg-gradient-cosmic"
-          >
-            {currentStep === totalSteps - 1 ? "View Results" : "Next"}
-            <ArrowRight className="w-4 h-4" />
-          </Button>
-        </div>
-      </div>
-    </div>
+    <PageShell>
+      <QuizFrame
+        name="Wellness assessment"
+        step={currentStep}
+        total={totalSteps}
+        title={question ? question.text : "What are you experiencing?"}
+        hint={question ? undefined : "Select all that apply."}
+        backLabel={currentStep === 0 ? "Back to home" : "Previous"}
+        onBack={handleBack}
+        onNext={handleNext}
+        canNext={canProceed()}
+        nextLabel={currentStep === totalSteps - 1 ? "View results" : "Next"}
+      >
+        {question ? (
+          <ChoiceList
+            key={question.id}
+            name={question.id}
+            options={options}
+            isChecked={(v) => answers[question.id] === v}
+            onPick={(v) => handleAnswerChange(question.id, v)}
+          />
+        ) : (
+          <ChoiceList
+            key="issues"
+            multiple
+            name="issues"
+            options={mentalHealthIssues.map((i) => ({ value: i, label: i }))}
+            isChecked={(v) => selectedIssues.includes(v)}
+            onPick={handleIssueToggle}
+          />
+        )}
+      </QuizFrame>
+    </PageShell>
   );
 };
 

@@ -1,4 +1,6 @@
+import { API_BASE_URL } from "@/lib/api";
 import { useState } from "react";
+import AuthShell from "@/components/AuthShell";
 import { useAuth } from "@/context/AuthContext";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -28,7 +30,7 @@ const SignUpPage = () => {
         setIsLoading(true);
 
         try {
-            const response = await fetch("http://127.0.0.1:8000/api/auth/signup/", {
+            const response = await fetch(`${API_BASE_URL}/auth/signup/`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(formData),
@@ -51,17 +53,9 @@ const SignUpPage = () => {
     };
 
     return (
-        <div className="h-screen flex w-full overflow-hidden">
-            {/* Left Side - Form */}
-            <div className="w-full lg:w-1/2 flex items-center justify-center bg-background px-8 py-12">
-                <div className="w-full max-w-md space-y-8">
-                    <div className="space-y-2">
-                        <h1 className="text-3xl font-bold tracking-tight">Create Account</h1>
-                        <p className="text-muted-foreground">Join Adiyogi Wellness today</p>
-                    </div>
-
-                    <form onSubmit={handleSignUp} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-4">
+        <AuthShell title="Create your account" intro="An account keeps your chats tied to you." image="/assets/images/signup_visual.jpg">
+            <form onSubmit={handleSignUp} className="space-y-4">
+                        <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
                                 <Label htmlFor="first_name">First Name</Label>
                                 <Input id="first_name" placeholder="John" value={formData.first_name} onChange={handleChange} />
@@ -88,28 +82,14 @@ const SignUpPage = () => {
                         </div>
 
                         <Button type="submit" className="w-full" disabled={isLoading}>
-                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Sign Up"}
+                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Create account"}
                         </Button>
                     </form>
-
-                    <div className="text-center text-sm">
-                        Already have an account?{" "}
-                        <Link to="/login" className="text-primary hover:underline font-medium">
-                            Login
-                        </Link>
-                    </div>
-                </div>
-            </div>
-
-            {/* Right Side - Visual */}
-            <div className="hidden lg:flex w-1/2 bg-indigo-50 relative overflow-hidden items-center justify-center">
-                <img
-                    src="/assets/images/signup_visual.jpg"
-                    alt="Sign Up Visual"
-                    className="w-full h-full object-cover"
-                />
-            </div>
-        </div>
+            <p className="text-sm">
+                Already have an account?{" "}
+<Link to="/login" className="font-bold text-primary underline">Log in</Link>
+            </p>
+        </AuthShell>
     );
 };
 

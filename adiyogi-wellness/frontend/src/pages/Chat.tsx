@@ -1,14 +1,13 @@
+import { API_BASE_URL } from "@/lib/api";
 // src/pages/Chat.tsx
 import { useEffect, useState } from "react";
-import Navbar from "@/components/Navbar";
+import PageShell from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { Message, ChatResponse } from "@/lib/api";
 import { useNavigate } from "react-router-dom";
 
-const API_BASE_URL = "http://127.0.0.1:8000/api";
 
 const makeSessionId = () =>
   "sess-" + Math.random().toString(36).slice(2, 10);
@@ -24,6 +23,7 @@ const Chat = () => {
   const [input, setInput] = useState("");
   const [allMessages, setAllMessages] = useState<Message[]>([]);
   const [isSending, setIsSending] = useState(false);
+  const [sendError, setSendError] = useState("");
 
   // Check if user is authenticated
   useEffect(() => {
@@ -77,6 +77,7 @@ const Chat = () => {
     if (!trimmed || isSending) return;
 
     setIsSending(true);
+    setSendError("");
     try {
       const res = await fetch(`${API_BASE_URL}/message/`, {
         method: "POST",
@@ -98,6 +99,7 @@ const Chat = () => {
       if (!res.ok) {
         const errorBody = await res.json().catch(() => null);
         console.error("createMessage failed:", res.status, errorBody);
+        setSendError("Your message was not sent. Please try again.");
         return;
       }
 
@@ -109,6 +111,7 @@ const Chat = () => {
       setInput("");
     } catch (err) {
       console.error("createMessage error:", err);
+      setSendError("We could not reach the server. Your message is still here, so you can try again.");
     } finally {
       setIsSending(false);
     }
@@ -125,134 +128,82 @@ const Chat = () => {
     }
   };
 
+  const field = (id: string, label: string, value: string, set: (v: string) => void, placeholder: string, required = false) => (
+    <div className="space-y-2">
+      <label htmlFor={id} className="block font-bold">{label}</label>
+      <Input id={id} value={value} onChange={(e) => set(e.target.value)} placeholder={placeholder} required={required} />
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <main className="container mx-auto px-4 pt-28 pb-12 max-w-3xl">
-        <header className="mb-6 space-y-2">
-          <h1 className="text-3xl font-bold bg-gradient-cosmic bg-clip-text text-transparent">
-            Emotion-Aware Therapy Chat
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            Share anything on your mind—stress, relationships, burnout, fear, or
-            self-doubt. This space is private and AI-guided, not a substitute
-            for emergency care.
+    <PageShell>
+      <div className="wrap max-w-3xl space-y-6 py-10">
+        <header className="space-y-2">
+          <h1 className="page-title">Therapy chat</h1>
+          <p className="text-muted-foreground">
+            Share anything on your mind: stress, relationships, burnout, fear, or self-doubt. This space is
+            AI-guided and not a substitute for emergency care.
           </p>
         </header>
 
         {!intakeDone ? (
-          <Card className="p-6 space-y-4 bg-card shadow-card border border-border">
-            <h2 className="text-lg font-semibold">Before we begin</h2>
-            <p className="text-sm text-muted-foreground">
-              A few quick questions help tailor the conversation to you.
-            </p>
-
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">
-                What should I call you?
-              </label>
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Optional: Your first name or a nickname"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">
-                What is the main concern you&apos;d like support with today?
-              </label>
-              <Input
-                value={mainConcern}
-                onChange={(e) => setMainConcern(e.target.value)}
-                placeholder="e.g. anxiety and overthinking, breakup, work stress..."
-                required
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">
-                How are you feeling right now, in a few words?
-              </label>
-              <Input
-                value={currentEmotion}
-                onChange={(e) => setCurrentEmotion(e.target.value)}
-                placeholder="e.g. overwhelmed, numb, restless, hopeful..."
-              />
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <Button
-                className="bg-gradient-cosmic"
-                onClick={handleStartSession}
-                disabled={!mainConcern.trim()}
-              >
-                Start session
-              </Button>
-            </div>
-          </Card>
+          <form
+            className="space-y-5 rounded-lg border bg-card p-5 sm:p-8"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleStartSession();
+            }}
+          >
+            <h2 className="text-xl font-semibold">Before we begin</h2>
+            {field("name", "What should I call you? (optional)", name, setName, "Your first name or a nickname")}
+            {field("concern", "What would you like support with today?", mainConcern, setMainConcern, "Anxiety, a breakup, work stress…", true)}
+            {field("feeling", "How are you feeling right now? (optional)", currentEmotion, setCurrentEmotion, "Overwhelmed, numb, restless, hopeful…")}
+            <Button type="submit" disabled={!mainConcern.trim()}>Start session</Button>
+          </form>
         ) : (
-          <Card className="flex flex-col h-[60vh] bg-card shadow-card border border-border">
-            {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <div className="flex h-[65dvh] min-h-[420px] flex-col rounded-lg border bg-card">
+            <div className="flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
               {allMessages.length === 0 && (
-                <div className="text-center mt-8 space-y-2">
-                  <p className="text-sm text-muted-foreground">
-                    {name ? `Hi ${name}, ` : ""}you mentioned{" "}
-                    <span className="font-semibold">{mainConcern}</span>
-                    {currentEmotion
-                      ? ` and feeling ${currentEmotion}.`
-                      : "."}
+                <div className="mx-auto mt-8 max-w-md space-y-2 text-center text-muted-foreground">
+                  <p>
+                    {name ? `Hi ${name}, ` : ""}you mentioned <strong className="text-foreground">{mainConcern}</strong>
+                    {currentEmotion ? ` and feeling ${currentEmotion}.` : "."}
                   </p>
-                  <p className="text-sm text-muted-foreground">
-                    I'm here to listen. Whenever you're ready, share what's on your mind.
-                  </p>
+                  <p>I'm here to listen. Whenever you're ready, share what's on your mind.</p>
                 </div>
               )}
-
               {allMessages.map((m, index) => (
-                <div
-                  key={m.id || index}
-                  className={`flex ${
-                    m.role === "user" ? "justify-end" : "justify-start"
-                  }`}
-                >
-                  <div
-                    className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm shadow-sm ${
-                      m.role === "user"
-                        ? "bg-primary text-primary-foreground rounded-br-sm"
-                        : "bg-muted text-foreground rounded-bl-sm"
+                <div key={m.id || index} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                  <p
+                    className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 leading-relaxed ${
+                      m.role === "user" ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted"
                     }`}
                   >
-                    <p className="whitespace-pre-wrap">{m.text}</p>
-                  </div>
+                    {m.text}
+                  </p>
                 </div>
               ))}
+              {isSending && <p role="status" className="text-sm text-muted-foreground">Writing a reply…</p>}
             </div>
-
-            {/* Input */}
-            <div className="border-t border-border p-4">
-              <div className="flex items-end gap-3">
+            <div className="space-y-2 border-t p-3">
+              {sendError && <p role="alert" className="text-sm text-destructive">{sendError}</p>}
+              <div className="flex items-end gap-2">
                 <Textarea
+                  aria-label="Your message"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Type what you're feeling or thinking... (Enter to send, Shift+Enter for new line)"
-                  className="min-h-[60px] max-h-[120px] resize-none"
+                  placeholder="Type what you're feeling…"
+                  className="max-h-[120px] min-h-[52px] resize-none"
                 />
-                <Button
-                  onClick={handleSend}
-                  disabled={isSending || !input.trim()}
-                  className="bg-gradient-cosmic whitespace-nowrap"
-                >
-                  {isSending ? "Sending..." : "Send"}
-                </Button>
+                <Button onClick={handleSend} disabled={isSending || !input.trim()}>Send</Button>
               </div>
+              <p className="text-xs text-muted-foreground">Enter to send, Shift+Enter for a new line.</p>
             </div>
-          </Card>
+          </div>
         )}
-      </main>
-    </div>
+      </div>
+    </PageShell>
   );
 };
 

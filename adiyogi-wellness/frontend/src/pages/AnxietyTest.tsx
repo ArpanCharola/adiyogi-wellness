@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import Navbar from '@/components/Navbar';
+import PageShell from '@/components/PageShell';
+import QuizFrame, { ChoiceList } from '@/components/QuizFrame';
 
 interface Question {
   id: string;
@@ -64,7 +61,6 @@ const AnxietyTest = () => {
   const [showResults, setShowResults] = useState(false);
 
   const totalSteps = anxietyQuestions.length;
-  const progress = ((currentStep + 1) / totalSteps) * 100;
 
   const getOptionsForQuestion = (questionId: string) => {
     if (['q5', 'q8', 'q11'].includes(questionId)) return optionsExtended;
@@ -89,7 +85,7 @@ const AnxietyTest = () => {
 
   const handleBack = () => {
     if (currentStep === 0) {
-      navigate('/home');
+      navigate('/');
     } else {
       setCurrentStep((prev) => prev - 1);
     }
@@ -115,100 +111,66 @@ const AnxietyTest = () => {
   };
 
   const report = showResults ? generateReport() : null;
+  const question = anxietyQuestions[currentStep];
 
-  if (showResults) {
+  if (report) {
+    const parts = [
+      ['Cognitive anxiety (worry loop)', report.cognitiveAnxiety],
+      ["Physical tension (body's alarm)", report.physicalTension],
+      ['Perceived threat (feeling unsafe)', report.perceivedThreat],
+    ];
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="container mx-auto px-4 py-12 max-w-4xl">
-          <div className="bg-card rounded-lg shadow-card p-8">
-            <h2 className="text-2xl font-bold mb-6">Your Anxiety Report</h2>
-            <div className="space-y-4 mb-8">
-              <p><strong>GAD-7 Score:</strong> {report?.gad7Score} - {report?.severityLevel}</p>
-              <p><strong>Cognitive Anxiety (Worry Loop):</strong> {report?.cognitiveAnxiety}</p>
-              <p><strong>Physical Tension (Body\'s Alarm):</strong> {report?.physicalTension}</p>
-              <p><strong>Perceived Threat (Feeling Unsafe):</strong> {report?.perceivedThreat}</p>
-            </div>
-            <p className="text-muted-foreground mb-8">
-              This is not a medical diagnosis. If your score is 8+, consider professional help. Explore our resources for anxiety management.
-            </p>
-            <div className="flex gap-4">
-              <Button onClick={() => navigate('/home')} variant="outline">
-                Back to Home
-              </Button>
-              <Button onClick={() => { setShowResults(false); setCurrentStep(0); setAnswers({}); }}>
-                Retake Test
-              </Button>
-            </div>
+      <PageShell>
+        <div className="wrap max-w-3xl space-y-6 py-10">
+          <h1 className="page-title">Your anxiety report</h1>
+          <div className="rounded-lg border bg-card p-5 sm:p-8">
+            <p className="text-muted-foreground">GAD-7 score</p>
+            <p className="text-4xl font-bold text-primary">{report.gad7Score}</p>
+            <p className="font-bold">{report.severityLevel}</p>
+            <dl className="mt-6 divide-y border-t">
+              {parts.map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-4 py-3">
+                  <dt>{label}</dt>
+                  <dd className="font-bold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <p className="border-l-4 border-marigold pl-3 text-muted-foreground">
+            This is not a medical diagnosis. If your score is 8+, consider professional help. Explore our resources for
+            anxiety management.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => navigate('/')} variant="outline">Back to home</Button>
+            <Button onClick={() => { setShowResults(false); setCurrentStep(0); setAnswers({}); }}>Retake test</Button>
           </div>
         </div>
-      </div>
+      </PageShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <div className="container mx-auto px-4 py-12 max-w-4xl">
-        <div className="mb-8">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-medium text-muted-foreground">
-              Step {currentStep + 1} of {totalSteps}
-            </span>
-            <span className="text-sm font-medium text-primary">
-              {Math.round(progress)}% Complete
-            </span>
-          </div>
-          <Progress value={progress} className="h-2" />
-        </div>
-
-        <div className="bg-card rounded-lg shadow-card p-8 mb-8">
-          <h2 className="text-2xl font-bold text-foreground mb-6">
-            {anxietyQuestions[currentStep].text}
-          </h2>
-          <RadioGroup
-            value={answers[anxietyQuestions[currentStep].id] || ''}
-            onValueChange={(value) => handleAnswerChange(anxietyQuestions[currentStep].id, value)}
-            className="space-y-4"
-          >
-            {getOptionsForQuestion(anxietyQuestions[currentStep].id).map((option) => (
-              <div
-                key={option.value}
-                className={`flex items-center space-x-3 p-4 rounded-lg border-2 transition-all cursor-pointer ${
-                  answers[anxietyQuestions[currentStep].id] === option.value
-                    ? 'border-primary bg-primary/5'
-                    : 'border-border hover:border-primary/50'
-                }`}
-              >
-                <RadioGroupItem value={option.value} id={option.value} />
-                <Label htmlFor={option.value} className="text-base font-medium cursor-pointer flex-1">
-                  {option.label}
-                </Label>
-              </div>
-            ))}
-          </RadioGroup>
-        </div>
-
-        <div className="flex justify-between items-center">
-          <Button
-            variant="outline"
-            onClick={handleBack}
-            className="flex items-center gap-2"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {currentStep === 0 ? 'Back to Home' : 'Previous'}
-          </Button>
-          <Button
-            onClick={handleNext}
-            disabled={!canProceed}
-            className="flex items-center gap-2 bg-gradient-cosmic"
-          >
-            {currentStep === totalSteps - 1 ? 'View Results' : 'Next'}
-            <ArrowRight className="w-4 h-4" />
-          </Button>
-        </div>
-      </div>
-    </div>
+    <PageShell>
+      <QuizFrame
+        name="Anxiety test"
+        step={currentStep}
+        total={totalSteps}
+        title={question.text}
+        backLabel={currentStep === 0 ? 'Back to home' : 'Previous'}
+        onBack={handleBack}
+        onNext={handleNext}
+        canNext={canProceed}
+        nextLabel={currentStep === totalSteps - 1 ? 'View results' : 'Next'}
+      >
+        <ChoiceList
+          key={question.id}
+          name={question.id}
+          options={getOptionsForQuestion(question.id)}
+          isChecked={(v) => answers[question.id] === v}
+          onPick={(v) => handleAnswerChange(question.id, v)}
+        />
+      </QuizFrame>
+    </PageShell>
   );
 };
 
